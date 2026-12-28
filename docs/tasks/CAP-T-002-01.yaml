@@ -1,0 +1,35 @@
+schema_version: task/1
+id: CAP-T-002-01
+spec: CAP-S-002
+milestone: CAP-M-V0.2
+repo: capoeira
+title: Implement async OTLP/HTTP span emitter and mock-HTTP contract suite
+objective: Add crates/server/src/otel.rs with pure Sans-IO OTLP/HTTP JSON encoding, bounded try_send background export, and fail-closed env parsing; wire into ServerConfig, app_with_config, and serve.rs; verify with crates/server/tests/otel_async.rs.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-2
+anchors:
+  - path: crates/server/src/otel.rs
+    symbol: OtelEmitter
+    kind: struct
+  - path: crates/server/src/lib.rs
+    symbol: app_with_config
+    kind: function
+  - path: crates/server/tests/otel_async.rs
+    symbol: otel_async_contract
+    kind: file_new
+touch:
+  - crates/server/src/otel.rs
+  - crates/server/src/lib.rs
+  - crates/server/src/bin/serve.rs
+  - crates/server/tests/otel_async.rs
+  - docs/tasks/CAP-T-002-01.yaml
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - cargo test --release -p server --test otel_async --test api_mock --test thinking_mock --test toolcalls_mock
+done_when: Mock collector validates non-streaming and SSE spans with zero PII, stalled collector never blocks requests, and malformed OTEL env vars fail closed.
+max_diff_lines: 700
+updated: "2026-12-28"

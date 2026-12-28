@@ -1,0 +1,38 @@
+schema_version: task/1
+id: CAP-T-001-01
+spec: CAP-S-001
+milestone: CAP-M-V0.2
+repo: capoeira
+title: Carve 8-crate workspace, goldens, zero-Python cleanup, and loopback port 8011
+objective: Copy the 8-crate Rust workspace and 5 JSON golden files from read-only llm-homelab/engine, remove LLMH_PYTHON from generate_cli, update golden paths, sanitize home-path test literals, and default serve bind to loopback port 8011.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-3
+anchors:
+  - path: Cargo.toml
+    symbol: workspace
+    kind: file_new
+  - path: crates/server/src/lib.rs
+    symbol: app_with_config
+    kind: function
+  - path: crates/model/src/bin/generate_cli.rs
+    symbol: main
+    kind: function
+touch:
+  - Cargo.toml
+  - Cargo.lock
+  - rust-toolchain.toml
+  - .gitignore
+  - fixtures/goldens
+  - crates
+  - docs/tasks/CAP-T-001-01.yaml
+tests_frozen: []
+verify_commands:
+  - cargo test --release --workspace --lib
+  - cargo test --release -p server --test api_mock --test thinking_mock --test toolcalls_mock
+  - cargo test --release -p tokenizer --test golden_toolcall -- --ignored
+  - gitleaks detect --no-git --source . --config .gitleaks.toml --no-banner --redact
+done_when: All 8 crates build cleanly with zero Python, zero Ollama, zero weights/dumps, zero literal home paths, and loopback port 8011 default.
+max_diff_lines: 750
+updated: "2026-12-28"

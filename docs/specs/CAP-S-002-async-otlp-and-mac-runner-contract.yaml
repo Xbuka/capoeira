@@ -1,0 +1,69 @@
+schema_version: spec/1
+id: CAP-S-002
+repo: capoeira
+app: server
+milestone: CAP-M-V0.2
+title: Zero-overhead async OTLP/HTTP emission and Mac GPU runner contract
+why: Production observability and Wave 3 paje paired benchmarking require vendor-neutral async OTLP/HTTP spans that never block the inference hot path or leak prompt/completion PII, plus a documented, gated self-hosted Mac GPU runner contract.
+delivery: approved
+risk_class: medium
+owner_only: false
+depends_on:
+  - CAP-S-001
+in_scope:
+  - Non-blocking async OTLP/HTTP JSON span emitter using bounded tokio channel and try_send (zero vendor SDKs)
+  - Wire optional OtelEmitter into ServerConfig, app_with_config, and serve startup with fail-closed env validation
+  - Offline mock-HTTP contract suite verifying resourceSpans JSON, zero PII, custom headers, and backpressure safety
+  - Self-hosted Mac GPU runner contract doc, Bun/TS machine-state pre/post gate with tests, and manual mac-gpu workflow
+out_of_scope:
+  - Proprietary vendor telemetry SDKs
+  - Auto-running self-hosted Mac runners on untrusted forks or blocking PR CI when offline
+  - Exporting prompts, completions, API keys, or local home paths in spans
+anchors:
+  - path: crates/server/src/otel.rs
+    symbol: OtelEmitter
+    kind: struct
+  - path: crates/server/src/lib.rs
+    symbol: app_with_config
+    kind: function
+  - path: crates/server/tests/otel_async.rs
+    symbol: otel_async_contract
+    kind: file_new
+  - path: docs/MAC_GPU_RUNNER.md
+    symbol: mac_gpu_runner_contract
+    kind: file_new
+  - path: scripts/machine_state.ts
+    symbol: busyReason
+    kind: function
+  - path: .github/workflows/mac-gpu.yml
+    symbol: mac-gpu
+    kind: file_new
+verify_layers:
+  - unit
+  - contract
+  - security
+  - ci
+  - docs
+acs:
+  - id: AC-1
+    layer: contract
+    statement: Mock OTLP/HTTP collector receives valid resourceSpans JSON with gen_ai usage attributes, zero USD cost, custom headers, and zero prompt or response text
+    oracle: Integration test asserts decoded OTLP JSON and absence of sentinel prompt/content strings
+    recipe: cargo test --release -p server --test otel_async
+    threshold: "100% pass and 0 PII leaks"
+  - id: AC-2
+    layer: unit
+    statement: Stalled or unreachable collectors and full channels never block request completion, disabled mode is zero-overhead noop, and malformed OTEL env config fails closed at startup
+    oracle: Backpressure and config parser tests exit 0 within latency budget
+    recipe: cargo test --release -p server --test otel_async
+    threshold: "0 hot-path blocks and 100% malformed configs rejected"
+  - id: AC-3
+    layer: docs
+    statement: Mac GPU runner contract, Bun/TS machine-state gate, and manual mac-gpu workflow pass bun test, actionlint, and gitleaks with zero home paths or secrets
+    oracle: bun test, actionlint, and gitleaks exit 0
+    recipe: bun test scripts/ && actionlint .github/workflows/*.yml
+    threshold: "0 failures, 0 findings, and 0 leaks"
+tasks:
+  - CAP-T-002-01
+  - CAP-T-002-02
+updated: "2026-12-28"

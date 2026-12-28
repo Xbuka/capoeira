@@ -28,7 +28,9 @@ nfr_tradeoffs:
   degrades:
     - Requires self-hosted Mac GPU runner for live Metal benchmarks
   mitigation: Keep OpenAI-compat HTTP endpoint cleanly swappable with cloud providers.
-specs: []
+specs:
+  - CAP-S-001
+  - CAP-S-002
 status: active
 related:
   - docs/intent.md
