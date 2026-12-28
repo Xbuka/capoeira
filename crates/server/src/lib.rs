@@ -41,6 +41,14 @@ pub(crate) mod batch_rt;
 pub mod detok;
 pub mod engine_thread;
 pub mod metrics;
+#[warn(
+    clippy::all,
+    clippy::perf,
+    clippy::redundant_clone,
+    clippy::ptr_arg,
+    clippy::undocumented_unsafe_blocks
+)]
+pub mod otel;
 pub(crate) mod prefix_cache;
 pub mod prefix_disk_tier;
 pub mod radix_cache;
@@ -136,6 +144,7 @@ struct AppState {
     stop_token_ids: BTreeSet<u32>,
     thinking: ThinkingRegistry,
     vision: Option<Arc<VisionState>>,
+    otel: Option<Arc<otel::OtelEmitter>>,
 }
 
 #[derive(Debug, Clone)]
@@ -143,6 +152,7 @@ pub struct ServerConfig {
     pub model: String,
     pub stop_token_ids: BTreeSet<u32>,
     pub vision: Option<Arc<VisionState>>,
+    pub otel: Option<Arc<otel::OtelEmitter>>,
 }
 
 impl Default for ServerConfig {
@@ -151,6 +161,7 @@ impl Default for ServerConfig {
             model: DEFAULT_MODEL_ID.to_string(),
             stop_token_ids: DEFAULT_STOP_TOKEN_IDS.iter().copied().collect(),
             vision: None,
+            otel: None,
         }
     }
 }
@@ -971,6 +982,22 @@ async fn chat_completions(
             format!("anon-{}", ANON.fetch_add(1, Ordering::Relaxed))
         });
     let request_started = std::time::Instant::now();
+    let request_start_ns = if state.otel.is_some() {
+        otel::unix_now_ns()
+    } else {
+        0
+    };
+    let (otel_trace_id, otel_span_id) = if state.otel.is_some() {
+        otel::next_trace_and_span_ids()
+    } else {
+        (String::new(), String::new())
+    };
+    let otel_model = if state.otel.is_some() {
+        state.model.clone()
+    } else {
+        String::new()
+    };
+    let otel_stream = request.stream;
     let image_urls = extract_image_urls(&mut request);
     let mut vision_input: Option<VisionInput> = None;
     let mut vision_counts: Vec<usize> = Vec::new();
@@ -1153,16 +1180,16 @@ async fn chat_completions(
         let mut reasoning_content = String::new();
         let mut logprob_entries: Vec<Value> = Vec::new();
         let mut first_token_seen = false;
+        let mut first_token_ms: Option<f64> = None;
         let sess_reg = session_metrics::SessionMetricsRegistry::global();
         while let Some(event) = receiver.recv().await {
             match event {
                 EngineEvent::Token(token) => {
                     if !first_token_seen {
                         first_token_seen = true;
-                        sess_reg.record_first_token(
-                            &session_id,
-                            request_started.elapsed().as_secs_f64() * 1000.0,
-                        );
+                        let ttft = request_started.elapsed().as_secs_f64() * 1000.0;
+                        first_token_ms = Some(ttft);
+                        sess_reg.record_first_token(&session_id, ttft);
                     } else {
                         sess_reg.record_token(&session_id);
                     }
@@ -1216,14 +1243,32 @@ async fn chat_completions(
                         output.finish_reason.as_str()
                     };
                     metrics.record_ok();
+                    let total_ms = request_started.elapsed().as_secs_f64() * 1000.0;
                     sess_reg.finish_request(
                         &session_id,
                         output.prompt_tokens,
                         output.completion_tokens,
                         output.cached_tokens,
                         finish_reason,
-                        request_started.elapsed().as_secs_f64() * 1000.0,
+                        total_ms,
                     );
+                    if let Some(emitter) = state.otel.as_ref() {
+                        emitter.emit(otel::OtlpSpanRecord {
+                            trace_id: otel_trace_id.clone(),
+                            span_id: otel_span_id.clone(),
+                            model: otel_model.clone(),
+                            stream: otel_stream,
+                            prompt_tokens: output.prompt_tokens as u64,
+                            completion_tokens: output.completion_tokens as u64,
+                            cached_tokens: output.cached_tokens as u64,
+                            ttft_ms: first_token_ms,
+                            total_ms,
+                            finish_reason: finish_reason.to_string(),
+                            ok: true,
+                            start_unix_ns: request_start_ns,
+                            end_unix_ns: otel::unix_now_ns(),
+                        });
+                    }
                     return Json(non_stream_chunk(
                         &meta,
                         content,
@@ -1237,11 +1282,25 @@ async fn chat_completions(
                 }
                 EngineEvent::Error(message) => {
                     metrics.record_err(&message);
-                    sess_reg.finish_error(
-                        &session_id,
-                        &message,
-                        request_started.elapsed().as_secs_f64() * 1000.0,
-                    );
+                    let total_ms = request_started.elapsed().as_secs_f64() * 1000.0;
+                    sess_reg.finish_error(&session_id, &message, total_ms);
+                    if let Some(emitter) = state.otel.as_ref() {
+                        emitter.emit(otel::OtlpSpanRecord {
+                            trace_id: otel_trace_id.clone(),
+                            span_id: otel_span_id.clone(),
+                            model: otel_model.clone(),
+                            stream: otel_stream,
+                            prompt_tokens: 0,
+                            completion_tokens: 0,
+                            cached_tokens: 0,
+                            ttft_ms: first_token_ms,
+                            total_ms,
+                            finish_reason: "error".to_string(),
+                            ok: false,
+                            start_unix_ns: request_start_ns,
+                            end_unix_ns: otel::unix_now_ns(),
+                        });
+                    }
                     if let Some(resp) = structured_engine_error_response(&message) {
                         return resp;
                     }
@@ -1286,13 +1345,16 @@ async fn chat_completions(
         ));
         let mut terminated = false;
         let mut first_token_seen = false;
+        let mut first_token_ms: Option<f64> = None;
         let sess_reg = session_metrics::SessionMetricsRegistry::global();
         while let Some(event) = receiver.recv().await {
             match event {
                 EngineEvent::Token(token) => {
                     if !first_token_seen {
                         first_token_seen = true;
-                        sess_reg.record_first_token(&session_id, request_started.elapsed().as_secs_f64() * 1000.0);
+                        let ttft = request_started.elapsed().as_secs_f64() * 1000.0;
+                        first_token_ms = Some(ttft);
+                        sess_reg.record_first_token(&session_id, ttft);
                     } else {
                         sess_reg.record_token(&session_id);
                     }
@@ -1364,20 +1426,56 @@ async fn chat_completions(
                     }
                     yield Ok(Event::default().data("[DONE]"));
                     metrics.record_ok();
+                    let total_ms = request_started.elapsed().as_secs_f64() * 1000.0;
                     sess_reg.finish_request(
                         &session_id,
                         output.prompt_tokens,
                         output.completion_tokens,
                         output.cached_tokens,
                         finish_reason,
-                        request_started.elapsed().as_secs_f64() * 1000.0,
+                        total_ms,
                     );
+                    if let Some(emitter) = state.otel.as_ref() {
+                        emitter.emit(otel::OtlpSpanRecord {
+                            trace_id: otel_trace_id.clone(),
+                            span_id: otel_span_id.clone(),
+                            model: otel_model.clone(),
+                            stream: otel_stream,
+                            prompt_tokens: output.prompt_tokens as u64,
+                            completion_tokens: output.completion_tokens as u64,
+                            cached_tokens: output.cached_tokens as u64,
+                            ttft_ms: first_token_ms,
+                            total_ms,
+                            finish_reason: finish_reason.to_string(),
+                            ok: true,
+                            start_unix_ns: request_start_ns,
+                            end_unix_ns: otel::unix_now_ns(),
+                        });
+                    }
                     terminated = true;
                     break;
                 }
                 EngineEvent::Error(message) => {
                     metrics.record_err(&message);
-                    sess_reg.finish_error(&session_id, &message, request_started.elapsed().as_secs_f64() * 1000.0);
+                    let total_ms = request_started.elapsed().as_secs_f64() * 1000.0;
+                    sess_reg.finish_error(&session_id, &message, total_ms);
+                    if let Some(emitter) = state.otel.as_ref() {
+                        emitter.emit(otel::OtlpSpanRecord {
+                            trace_id: otel_trace_id.clone(),
+                            span_id: otel_span_id.clone(),
+                            model: otel_model.clone(),
+                            stream: otel_stream,
+                            prompt_tokens: 0,
+                            completion_tokens: 0,
+                            cached_tokens: 0,
+                            ttft_ms: first_token_ms,
+                            total_ms,
+                            finish_reason: "error".to_string(),
+                            ok: false,
+                            start_unix_ns: request_start_ns,
+                            end_unix_ns: otel::unix_now_ns(),
+                        });
+                    }
                     if let Some(payload) = message.strip_prefix(BATCH_ERR_PREFIX) {
                         if let Ok(v) = serde_json::from_str::<serde_json::Value>(payload) {
                             let mut err = serde_json::Map::new();
@@ -1436,6 +1534,7 @@ pub fn app_with_config(
         stop_token_ids: config.stop_token_ids,
         thinking,
         vision: config.vision,
+        otel: config.otel,
     };
     Ok(Router::new()
         .route("/health", get(health))

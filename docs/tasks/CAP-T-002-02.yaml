@@ -23,6 +23,7 @@ touch:
   - scripts/machine_state.ts
   - scripts/machine_state.test.ts
   - .github/workflows/mac-gpu.yml
+  - .github/actionlint.yaml
   - .github/workflows/ci.yml
   - mise.toml
   - docs/specs/CAP-S-002-async-otlp-and-mac-runner-contract.yaml

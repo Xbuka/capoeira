@@ -272,11 +272,15 @@ async fn main() -> Result<()> {
     let manifest = profile.tokenizer_manifest_path(&pack);
     let codec = chat_codec_from_pack(&pack, &manifest)
         .with_context(|| format!("load tokenizer from pack {}", pack.display()))?;
+    let otel = server::otel::OtelConfig::from_env()?
+        .map(server::otel::OtelEmitter::start)
+        .transpose()?;
     let mut config = ServerConfig {
         stop_token_ids: stop_token_ids_from_generation_config(
             &pack.join("generation_config.json"),
         )?,
         vision: detect_vision_state(&pack),
+        otel,
         ..ServerConfig::default()
     };
     config.model = profile.model_id();

@@ -5,7 +5,7 @@ app: server
 milestone: CAP-M-V0.2
 title: Zero-overhead async OTLP/HTTP emission and Mac GPU runner contract
 why: Production observability and Wave 3 paje paired benchmarking require vendor-neutral async OTLP/HTTP spans that never block the inference hot path or leak prompt/completion PII, plus a documented, gated self-hosted Mac GPU runner contract.
-delivery: approved
+delivery: verified
 risk_class: medium
 owner_only: false
 depends_on:
