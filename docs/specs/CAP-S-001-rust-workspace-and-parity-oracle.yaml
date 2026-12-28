@@ -5,7 +5,7 @@ app: engine
 milestone: CAP-M-V0.2
 title: Carve 8-crate Rust inference workspace and parity oracle
 why: Local $0 inference requires Boiuna's own Rust + Metal/CUDA engine inside capoeira without coupling to upstream llm-homelab scripts, Python tooling, or Ollama. Preserving the parity oracle and OpenAI-compatible HTTP/SSE boundary enables Wave 3 paje paired benchmarking and tempo/saci local-engine evaluation.
-delivery: approved
+delivery: verified
 risk_class: high
 owner_only: false
 depends_on: []

@@ -12,6 +12,67 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  rust-linux:
+    name: rust-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: "1.100.0"
+          components: rustfmt, clippy
+          targets: aarch64-apple-darwin
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy workspace
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test workspace (CPU/Linux)
+        run: cargo test --release --workspace
+      - name: Cross-check Metal crates for macOS
+        run: cargo check --target aarch64-apple-darwin -p backend -p gpu --tests
+      - name: Clippy CUDA crate feature
+        run: cargo clippy -p cuda --features cuda --all-targets -- -D warnings
+
+  adlc-check:
+    name: adlc-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout capoeira
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: target
+          persist-credentials: false
+      - name: Checkout quilombo ADLC validator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Xbuka/quilombo
+          ref: 16f95683b13e28b4aa3c1f8489318916859318a9 # v0.1.0
+          path: quilombo
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            schemas
+            mise.toml
+      - name: Setup mise (bun + actionlint)
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          working_directory: quilombo
+          install_args: bun@1.5.0 actionlint@1.7.12
+      - name: Validate ADLC contracts and lint workflows
+        shell: bash
+        run: |
+          ROOT="$PWD"
+          mise x bun@1.5.0 -- bun "$ROOT/quilombo/scripts/validate_adlc.ts" "$ROOT/target"
+          mise x actionlint@1.7.12 -- actionlint "$ROOT"/target/.github/workflows/*.yml
+
   secret-scan:
     name: secret-scan
     runs-on: ubuntu-latest

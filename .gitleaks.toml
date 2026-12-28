@@ -59,7 +59,7 @@ tags = ["infra", "port"]
 description = "Lockfiles, Rust build outputs, and non-secret hash fields"
 regexTarget = "match"
 regexes = [
-  '''"[a-z0-9_]*(token_hash|sha256|blake3|digest)"\s*:''',
+  '''"?[a-z0-9_]*(token_hash|sha256|blake3|digest)"\s*:''',
   '''\b[A-Z0-9_]*_KEY_DIM\b''',
 ]
 paths = [
