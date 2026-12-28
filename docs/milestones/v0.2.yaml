@@ -1,0 +1,36 @@
+schema_version: milestone/1
+id: CAP-M-V0.2
+version: v0.2
+kind: improvement
+repo: capoeira
+scope: repo
+parent_milestone: LAG-M-V0.2
+title: Carve Local $0 Rust Inference Engine & Parity Oracle
+objective: Extract the 8-crate Rust inference workspace from read-only llm-homelab/engine into capoeira with OpenAI-compatible HTTP/SSE, parity oracle preservation, zero Ollama, and zero-overhead async OTLP/HTTP emission.
+depends_on:
+  - CAP-M-ALPHA
+in_scope:
+  - Upgrade CI/release workflows to Node-24 SHAs and add copilot-instructions.md
+  - Carve 8-crate Rust workspace from llm-homelab/engine (zero Python, zero weights/dumps in git)
+  - Add zero-overhead async OpenTelemetry OTLP/HTTP emission and Mac GPU runner contract
+out_of_scope:
+  - Coupling to chapeleira, tempo, escarlate, or paje internals (HTTP API boundary only)
+  - Ollama dependencies or committing model weights
+exit_criteria:
+  - id: EC-1
+    statement: Parity oracle is preserved on the carved Rust engine serving OpenAI-compatible HTTP/SSE at $0 marginal cost per attempt
+    metric: parity_oracle_pass
+    threshold: "100%"
+    proof: cargo fmt/clippy/test plus paje Bench A-B artifact
+nfr_tradeoffs:
+  improves:
+    - Zero marginal inference cost per retry and clean Rust extraction boundary
+  degrades:
+    - Requires self-hosted Mac GPU runner for live Metal benchmarks
+  mitigation: Keep OpenAI-compat HTTP endpoint cleanly swappable with cloud providers.
+specs: []
+status: active
+related:
+  - docs/intent.md
+  - docs/vision/VISION.md
+updated: "2026-12-28"

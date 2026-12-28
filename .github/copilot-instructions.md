@@ -1,18 +1,20 @@
 # Copilot Code Review Instructions — `capoeira`
 
-Follow the shared policy in `Xbuka/lago/REVIEW.md` (`ref: main`). Humans remain accountable for merge approval; automated findings are advisory.
+Follow `Xbuka/lago/REVIEW.md` and `Xbuka/lago/docs/standards/APP_PRACTICES.md` (`LAG-STD-001`). Humans remain accountable for merge approval; automated findings are advisory.
 
 ## Repository Role & Invariants
-- **`capoeira`** is the local inference engine (Rust + Metal/CUDA) exposing an OpenAI-compatible HTTP/SSE server at `$0/attempt`.
-- **Parity & performance:** preserve output/protocol parity and avoid regressions in decode latency or memory footprint.
-- **Rust safety:** flag unjustified `unsafe` blocks without `// SAFETY:` comments, panic paths in server handlers, or silent errors.
-- **Zero secrets, homelab IPs, model tokens, or local home paths** in committed code, configs, or fixtures.
+- **Local `$0` inference engine** (Rust + Metal/CUDA) serving an OpenAI-compatible HTTP/SSE endpoint.
+- **Zero coupling** to other Boiuna repos (HTTP OpenAI-compatible API boundary only). **Zero Python, zero Ollama.**
+- **Parity oracle is non-negotiable** for every inference optimization.
+- **Zero-overhead async OpenTelemetry (`OTLP/HTTP`)** emission; zero vendor SDK lock-in.
+- **Zero secrets, model weights, benchmark dumps, or local home paths** in git.
+- **HITL surfaces strictly in PR Artifacts** (`Contract`, `Proof`, `Review`, `Decisions`, plus `Bench A-B` for `perf`/`bench` labels).
 
 ## Passes (Tag Every Finding)
-- **Bugs:** HTTP/SSE framing errors, streaming cancellation leaks, parity regressions, missing fail-closed exits.
-- **Security:** unsafe memory/FFI without `// SAFETY:`, exposed non-localhost bindings, secret/path leakage, supply chain or workflow permission widening.
-- **Compliance:** diff matches `Contract` (Intent, Spec, ACs, AST anchors, `verify_layers`), `lago/REVIEW.md`, and `lago/docs/glossary.yaml` terminology.
+- **Bugs:** parity regressions, unsafe memory handling without `// SAFETY:`, blocking IO on inference hot path.
+- **Security:** secret/path leaks, unvalidated HTTP input, supply chain widening.
+- **Compliance:** diff matches `Contract`, `lago/REVIEW.md`, and `APP_PRACTICES.md`.
 
 ## Severity & Noise Cap
-- Distinguish **Important** vs **Nit**; report at most **5 nits** per pull request and summarize extras as a count.
-- Do **not** report formatting/lint issues already enforced by CI (`cargo fmt`, `clippy`, `gitleaks`), generated files, lockfiles, or `.storage/`.
+- Distinguish **Important** vs **Nit**; cap at **5 nits** per PR.
+- Do not report formatting/lint issues enforced by `cargo fmt`, `clippy`, or `gitleaks`.
