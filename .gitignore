@@ -1,0 +1,6 @@
+target/
+.storage/
+*.safetensors
+*.gguf
+*.bin
+.DS_Store
