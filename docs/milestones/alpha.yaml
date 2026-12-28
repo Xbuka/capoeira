@@ -28,7 +28,7 @@ nfr_tradeoffs:
     - Engine remains in legacy llm-homelab until v0.2
   mitigation: Keep llm-homelab running read-only as source until v0.2 migration validates parity.
 specs: []
-status: active
+status: done
 related:
   - docs/intent.md
   - docs/vision/VISION.md
