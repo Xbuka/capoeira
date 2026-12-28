@@ -1,0 +1,14 @@
+# capoeira — Boiuna local inference engine (Rust + Metal/CUDA)
+# Alpha skeleton; engine code migrates from llm-homelab/engine in v0.2.
+
+[tools]
+gitleaks = "8.28.0"
+actionlint = "1.7.12"
+
+[tasks.secret-scan]
+description = "Scan repository working tree for secrets with gitleaks"
+run = "gitleaks detect --no-git --source ."
+
+[tasks.check]
+description = "Alpha hygiene check (engine suites attach in v0.2)"
+depends = ["secret-scan"]

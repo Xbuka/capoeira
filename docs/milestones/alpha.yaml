@@ -1,0 +1,35 @@
+schema_version: milestone/1
+id: CAP-M-ALPHA
+version: alpha
+kind: capacity
+repo: capoeira
+scope: repo
+parent_milestone: QUI-M-ALPHA
+title: Clean Repo Foundation for Local Engine
+objective: Establish the clean capoeira repository skeleton, governance docs, mise config, and OpenTofu registration ready for clean engine migration in v0.2.
+depends_on: []
+in_scope:
+  - Maintain clean OKF Intent, Vision, and Milestone contracts referencing quilombo
+  - Prepare minimal mise.toml, .gitignore (weights/dumps out of git), and CI skeleton
+  - Document extraction boundary from llm-homelab/engine without pulling Python bench scripts or harness docs
+out_of_scope:
+  - Copying engine source code or weights during alpha (starts in v0.2)
+  - Any Python or harness dependencies
+exit_criteria:
+  - id: EC-1
+    statement: Repo passes quilombo schema and hygiene checks with zero weights, dumps, or local paths
+    metric: foundation_hygiene_pass
+    threshold: "100%"
+    proof: schema validation plus git ls-files audit
+nfr_tradeoffs:
+  improves:
+    - Clean extraction boundary before moving Rust + Metal/CUDA code
+  degrades:
+    - Engine remains in legacy llm-homelab until v0.2
+  mitigation: Keep llm-homelab running read-only as source until v0.2 migration validates parity.
+specs: []
+status: active
+related:
+  - docs/intent.md
+  - docs/vision/VISION.md
+updated: "2026-12-28"
