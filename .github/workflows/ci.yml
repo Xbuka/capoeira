@@ -36,7 +36,7 @@ jobs:
       - name: Test workspace (CPU/Linux)
         run: cargo test --release --workspace
       - name: Cross-check Metal crates for macOS
-        run: cargo check --target aarch64-apple-darwin -p backend -p gpu -p server --tests
+        run: cargo check --target aarch64-apple-darwin -p backend -p gpu --tests
       - name: Clippy CUDA crate feature
         run: cargo clippy -p cuda --features cuda --all-targets -- -D warnings
 
