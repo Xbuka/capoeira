@@ -51,6 +51,7 @@ pub mod metrics;
 pub mod otel;
 pub(crate) mod prefix_cache;
 pub mod prefix_disk_tier;
+pub mod preset;
 pub mod radix_cache;
 pub mod session_metrics;
 pub mod thinking;

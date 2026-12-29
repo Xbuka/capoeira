@@ -1,0 +1,35 @@
+schema_version: milestone/1
+id: CAP-M-V0.4
+version: v0.4
+kind: improvement
+repo: capoeira
+scope: repo
+parent_milestone: LAG-M-V0.4
+title: Agent-ready Context and Budget Preset
+objective: Serve hugo+grio tool-calling prompts out of the box without manual environment tuning.
+depends_on:
+  - CAP-M-V0.2
+in_scope:
+  - CAPOEIRA_PROFILE=agent preset and boot-time validation of the prompt budget settings
+out_of_scope:
+  - Changing default or low-memory settings
+  - Inference kernel changes
+exit_criteria:
+  - id: EC-1
+    statement: A tool-calling prompt above 700 tokens is served with the agent preset and no other sizing variables
+    metric: agent_preset_tool_call_pass
+    threshold: "100%"
+    proof: live serve request on the Mac GPU plus cargo test --release -p server
+nfr_tradeoffs:
+  improves:
+    - Agents get a working local endpoint with one variable
+  degrades:
+    - The agent preset reserves a larger KV cache than the default
+  mitigation: The preset is opt-in and never overrides operator settings.
+specs:
+  - CAP-S-003
+status: active
+related:
+  - docs/intent.md
+  - docs/vision/VISION.md
+updated: "2026-12-29"

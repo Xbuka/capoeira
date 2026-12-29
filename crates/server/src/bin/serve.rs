@@ -11,6 +11,7 @@ use gpu::spec::{SpecMetalEngine, mtp_depth_from_env};
 use model::engine_api::LmEngine;
 use model::model40::Qwen4Model;
 use server::engine_thread::into_lm_engine;
+use server::preset;
 use server::{
     ServerConfig, VisionState, app_with_config, chat_codec_from_pack,
     stop_token_ids_from_generation_config,
@@ -259,6 +260,17 @@ async fn main() -> Result<()> {
         unsafe {
             std::env::set_var("LLMH_QSA_INDEXER", "1");
         }
+    }
+    let env = |key: &str| std::env::var(key).ok();
+    let profile_name = env("CAPOEIRA_PROFILE");
+    for (key, value) in
+        preset::profile_defaults(profile_name.as_deref(), env).map_err(anyhow::Error::msg)?
+    {
+        // SAFETY: set before engine threads start.
+        unsafe { std::env::set_var(key, value) };
+    }
+    if let Some(warning) = preset::check_admission(env).map_err(anyhow::Error::msg)? {
+        eprintln!("warning: {warning}");
     }
     let startup_started = Instant::now();
     let backend = Backend::from_env()?;

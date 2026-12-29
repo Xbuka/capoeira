@@ -1,0 +1,30 @@
+schema_version: task/1
+id: CAP-T-003-01
+spec: CAP-S-003
+milestone: CAP-M-V0.4
+repo: capoeira
+title: Add the agent profile and admission validation
+objective: Resolve CAPOEIRA_PROFILE at serve boot, validate the budget settings and cover admission with unit tests.
+executor_hint: claude
+acs:
+  - AC-1
+  - AC-2
+anchors:
+  - path: crates/server/src/preset.rs
+    symbol: profile_defaults
+    kind: function
+touch:
+  - crates/server/src/preset.rs
+  - crates/server/src/preset_tests.rs
+  - crates/server/src/batch_rt.rs
+  - crates/server/src/lib.rs
+  - crates/server/src/bin/serve.rs
+  - README.md
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - cargo test --release -p server --lib
+done_when: The agent preset serves a tool-calling prompt above 700 tokens and unit tests cover default, agent and invalid combinations.
+max_diff_lines: 400
+updated: "2026-12-29"

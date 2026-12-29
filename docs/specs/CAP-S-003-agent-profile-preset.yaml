@@ -1,0 +1,47 @@
+schema_version: spec/1
+id: CAP-S-003
+repo: capoeira
+app: server
+milestone: CAP-M-V0.4
+title: Agent profile preset and prompt-budget validation
+why: With default caps a 738-token tool-calling prompt was rejected during v0.3 dogfooding (ADR-009).
+delivery: verified
+risk_class: low
+owner_only: false
+depends_on:
+  - CAP-S-002
+in_scope:
+  - CAPOEIRA_PROFILE=agent defaults that never override operator variables
+  - Boot failure for explicit unusable cap and generation-floor combinations
+out_of_scope:
+  - Changing defaults when no profile is selected
+anchors:
+  - path: crates/server/src/preset.rs
+    symbol: profile_defaults
+    kind: function
+  - path: crates/server/src/preset.rs
+    symbol: check_admission
+    kind: function
+  - path: crates/server/src/batch_rt.rs
+    symbol: cap_decision
+    kind: function
+verify_layers:
+  - unit
+  - ci
+  - docs
+acs:
+  - id: AC-1
+    layer: unit
+    statement: Default, agent, unknown-profile and invalid combinations resolve as documented, and the agent budget admits the dogfood prompt
+    oracle: Rust unit tests
+    recipe: cargo test --release -p server --lib preset
+    threshold: "100% pass"
+  - id: AC-2
+    layer: ci
+    statement: fmt, clippy -D warnings and gitleaks pass with zero warnings
+    oracle: all checks exit 0
+    recipe: cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
+    threshold: "0 warnings"
+tasks:
+  - CAP-T-003-01
+updated: "2026-12-29"
