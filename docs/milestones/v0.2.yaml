@@ -31,7 +31,7 @@ nfr_tradeoffs:
 specs:
   - CAP-S-001
   - CAP-S-002
-status: active
+status: done
 related:
   - docs/intent.md
   - docs/vision/VISION.md
