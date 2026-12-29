@@ -1,0 +1,82 @@
+schema_version: spec/1
+id: CAP-S-001
+repo: capoeira
+app: engine
+milestone: CAP-M-V0.2
+title: Carve 8-crate Rust inference workspace and parity oracle
+why: Local $0 inference requires Boiuna's own Rust + Metal/CUDA engine inside capoeira without coupling to upstream llm-homelab scripts, Python tooling, or Ollama. Preserving the parity oracle and OpenAI-compatible HTTP/SSE boundary enables Wave 3 paje paired benchmarking and tempo/saci local-engine evaluation.
+delivery: approved
+risk_class: high
+owner_only: false
+depends_on: []
+in_scope:
+  - Carve 8-crate Rust workspace (backend, gpu, loader, model, tokenizer, harness_io, server, cuda) from read-only llm-homelab/engine
+  - Vendor only the 5 small JSON golden files under fixtures/goldens with zero weights or numpy dumps
+  - Remove Python shell-out (LLMH_PYTHON) in generate_cli and sanitize home-path test literals
+  - Default serve bind to loopback port 8011 via CAPOEIRA_BIND with LLMH_BIND fallback
+  - Eliminate clippy warnings for -D warnings and add rust-linux and adlc-check CI jobs with pinned Node-24 SHAs
+  - Preserve legacy upstream carved Rust files above 750 lines verbatim during initial carve to protect parity oracle (no-new-monoliths baseline)
+out_of_scope:
+  - Coupling to chapeleira, tempo, escarlate, or paje internals (HTTP API boundary only)
+  - Committing model weights, safetensors, gguf, bin, or npy dumps
+  - Ollama dependencies or Python scripts inside capoeira
+  - Splitting pre-existing Metal GPU kernel files during the initial carve
+anchors:
+  - path: Cargo.toml
+    symbol: workspace
+    kind: file_new
+  - path: crates/backend/src/lib.rs
+    symbol: backend
+    kind: module
+  - path: crates/gpu/src/lib.rs
+    symbol: gpu
+    kind: module
+  - path: crates/loader/src/lib.rs
+    symbol: loader
+    kind: module
+  - path: crates/model/src/lib.rs
+    symbol: model
+    kind: module
+  - path: crates/tokenizer/src/lib.rs
+    symbol: tokenizer
+    kind: module
+  - path: crates/harness_io/src/lib.rs
+    symbol: harness_io
+    kind: module
+  - path: crates/server/src/lib.rs
+    symbol: app_with_config
+    kind: function
+  - path: crates/cuda/src/lib.rs
+    symbol: cuda
+    kind: module
+  - path: .github/workflows/ci.yml
+    symbol: rust-linux
+    kind: section
+verify_layers:
+  - unit
+  - contract
+  - security
+  - ci
+acs:
+  - id: AC-1
+    layer: unit
+    statement: All 8 crates compile and pass cargo test across workspace CPU, OpenAI-compat HTTP/SSE mock, tokenizer golden parser, and macOS arch layer guards
+    oracle: cargo test exits 0 with zero failures
+    recipe: cargo test --release --workspace --lib
+    threshold: "100% pass"
+  - id: AC-2
+    layer: ci
+    statement: Workspace passes cargo fmt, clippy with -D warnings, macOS cross-check for backend and gpu, and cuda feature clippy
+    oracle: Local macOS and Linux CI jobs exit 0 with zero warnings and zero annotations
+    recipe: cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
+    threshold: "0 warnings and 0 annotations"
+  - id: AC-3
+    layer: security
+    statement: Zero Python files or invocations, zero Ollama references, zero model weights or dumps, zero literal home paths, and zero gitleaks findings remain
+    oracle: Hygiene grep, find, and gitleaks return zero matches
+    recipe: gitleaks detect --no-git --source . --config .gitleaks.toml --no-banner --redact
+    threshold: "0 leaks and 0 forbidden artifacts"
+tasks:
+  - CAP-T-001-01
+  - CAP-T-001-02
+updated: "2026-12-28"

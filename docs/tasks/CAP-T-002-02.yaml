@@ -1,0 +1,37 @@
+schema_version: task/1
+id: CAP-T-002-02
+spec: CAP-S-002
+milestone: CAP-M-V0.2
+repo: capoeira
+title: Add Mac GPU runner contract, machine-state gate, and manual workflow
+objective: Author docs/MAC_GPU_RUNNER.md consumed by quilombo and paje, add Bun/TS scripts/machine_state.ts with offline unit tests, add manual .github/workflows/mac-gpu.yml with GPU lock and fork guard, and wire test-scripts into mise.toml and ci.yml.
+executor_hint: claude
+acs:
+  - AC-3
+anchors:
+  - path: docs/MAC_GPU_RUNNER.md
+    symbol: mac_gpu_runner_contract
+    kind: file_new
+  - path: scripts/machine_state.ts
+    symbol: busyReason
+    kind: function
+  - path: .github/workflows/mac-gpu.yml
+    symbol: mac-gpu
+    kind: file_new
+touch:
+  - docs/MAC_GPU_RUNNER.md
+  - scripts/machine_state.ts
+  - scripts/machine_state.test.ts
+  - .github/workflows/mac-gpu.yml
+  - .github/workflows/ci.yml
+  - mise.toml
+  - docs/specs/CAP-S-002-async-otlp-and-mac-runner-contract.yaml
+  - docs/tasks/CAP-T-002-02.yaml
+tests_frozen: []
+verify_commands:
+  - bun test scripts/
+  - actionlint .github/workflows/*.yml
+  - gitleaks detect --no-git --source . --config .gitleaks.toml --no-banner --redact
+done_when: Runner contract documented with zero home paths or secrets, machine_state tests green, and mac-gpu workflow passes actionlint.
+max_diff_lines: 700
+updated: "2026-12-28"

@@ -1,0 +1,35 @@
+schema_version: task/1
+id: CAP-T-001-02
+spec: CAP-S-001
+milestone: CAP-M-V0.2
+repo: capoeira
+title: Clear clippy warnings and wire Rust CI and mise tasks
+objective: Remove unused crate deps, fix clippy warnings so -D warnings passes across macOS, Linux, and cuda feature, update mise.toml tasks, and add rust-linux and adlc-check jobs with pinned Node-24 SHAs to ci.yml.
+executor_hint: claude
+acs:
+  - AC-2
+  - AC-3
+anchors:
+  - path: mise.toml
+    symbol: tasks
+    kind: section
+  - path: .github/workflows/ci.yml
+    symbol: rust-linux
+    kind: section
+touch:
+  - Cargo.toml
+  - crates
+  - mise.toml
+  - .github/workflows/ci.yml
+  - docs/specs/CAP-S-001-rust-workspace-and-parity-oracle.yaml
+  - docs/tasks/CAP-T-001-02.yaml
+tests_frozen: []
+verify_commands:
+  - cargo fmt --all -- --check
+  - cargo clippy --workspace --all-targets -- -D warnings
+  - cargo clippy -p cuda --features cuda --all-targets -- -D warnings
+  - actionlint .github/workflows/*.yml
+  - gitleaks detect --no-git --source . --config .gitleaks.toml --no-banner --redact
+done_when: Zero clippy warnings, zero actionlint findings, zero gitleaks findings, and green CI check-runs with zero annotations.
+max_diff_lines: 750
+updated: "2026-12-28"
