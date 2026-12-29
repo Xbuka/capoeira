@@ -1,0 +1,28 @@
+name: mac-gpu
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac-gpu:
+    name: capoeira-lib-tests (Mac GPU)
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS, ARM64, capoeira-gpu]
+    timeout-minutes: 60
+    steps:
+      - name: Mask home path in log
+        run: echo "::add-mask::$HOME"
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Machine state (pre)
+        run: bun scripts/machine_state.ts pre
+      - name: Run release workspace lib tests under GPU lock
+        run: lockf -k /tmp/capoeira-gpu.lock cargo test --release --workspace --lib
+      - name: Machine state (post)
+        if: always()
+        run: bun scripts/machine_state.ts post

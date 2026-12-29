@@ -278,6 +278,7 @@ fn build_app(
         model: "mock-qwen4-v15".to_string(),
         stop_token_ids: stops,
         vision: None,
+        otel: None,
     };
     let boxed: Box<dyn LmEngine> = if spec_enabled {
         into_lm_engine(Box::new(engine))

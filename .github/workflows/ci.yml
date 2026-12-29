@@ -66,12 +66,13 @@ jobs:
         with:
           working_directory: quilombo
           install_args: bun@1.5.0 actionlint@1.7.12
-      - name: Validate ADLC contracts and lint workflows
+      - name: Validate ADLC contracts, runner scripts, and lint workflows
         shell: bash
         run: |
           ROOT="$PWD"
           mise x bun@1.5.0 -- bun "$ROOT/quilombo/scripts/validate_adlc.ts" "$ROOT/target"
-          mise x actionlint@1.7.12 -- actionlint "$ROOT"/target/.github/workflows/*.yml
+          mise x bun@1.5.0 -- bun test --cwd "$ROOT/target" scripts/
+          mise x actionlint@1.7.12 -- actionlint -config-file "$ROOT/target/.github/actionlint.yaml" "$ROOT"/target/.github/workflows/*.yml
 
   secret-scan:
     name: secret-scan

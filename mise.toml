@@ -22,6 +22,10 @@ run = "cargo test --release --workspace"
 description = "Run release library unit tests across workspace"
 run = "cargo test --release --workspace --lib"
 
+[tasks.test-scripts]
+description = "Run Bun/TS unit tests for runner contract scripts"
+run = "bun test scripts/"
+
 [tasks.lint-workflows]
 description = "Lint GitHub Actions workflows with actionlint"
 run = "actionlint .github/workflows/*.yml"
@@ -32,4 +36,4 @@ run = "gitleaks detect --no-git --source . --config .gitleaks.toml --no-banner -
 
 [tasks.check]
 description = "Full capoeira deterministic check suite"
-depends = ["fmt", "lint", "test-lib", "lint-workflows", "secret-scan"]
+depends = ["fmt", "lint", "test-lib", "test-scripts", "lint-workflows", "secret-scan"]

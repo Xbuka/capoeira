@@ -20,10 +20,16 @@ anchors:
     symbol: otel_async_contract
     kind: file_new
 touch:
+  - crates/server/Cargo.toml
   - crates/server/src/otel.rs
   - crates/server/src/lib.rs
   - crates/server/src/bin/serve.rs
   - crates/server/tests/otel_async.rs
+  - crates/server/tests/api_mock.rs
+  - crates/server/tests/api_real.rs
+  - crates/server/tests/thinking_mock.rs
+  - crates/server/tests/toolcalls_mock.rs
+  - crates/server/tests/v15_spec_server.rs
   - docs/tasks/CAP-T-002-01.yaml
 tests_frozen: []
 verify_commands:

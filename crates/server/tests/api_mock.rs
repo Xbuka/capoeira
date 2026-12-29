@@ -83,6 +83,7 @@ fn config(stop_token_ids: &[u32]) -> ServerConfig {
         model: "mock-qwen4".to_string(),
         stop_token_ids: stop_token_ids.iter().copied().collect(),
         vision: None,
+        otel: None,
     }
 }
 

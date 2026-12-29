@@ -1,0 +1,4 @@
+self-hosted-runner:
+  labels:
+    - capoeira-gpu
+    - mac-light
