@@ -1,14 +1,35 @@
-# capoeira — Boiuna local inference engine (Rust + Metal/CUDA)
-# Alpha skeleton; engine code migrates from llm-homelab/engine in v0.2.
+# capoeira — Boiuna local $0 inference engine (Rust + Metal/CUDA)
+# Zero Python, zero Ollama.
 
 [tools]
+bun = "1.5.0"
 gitleaks = "8.28.0"
 actionlint = "1.7.12"
 
+[tasks.fmt]
+description = "Check Rust formatting across all 8 crates"
+run = "cargo fmt --all -- --check"
+
+[tasks.lint]
+description = "Run clippy with -D warnings across workspace"
+run = "cargo clippy --workspace --all-targets -- -D warnings"
+
+[tasks.test]
+description = "Run full release workspace tests"
+run = "cargo test --release --workspace"
+
+[tasks.test-lib]
+description = "Run release library unit tests across workspace"
+run = "cargo test --release --workspace --lib"
+
+[tasks.lint-workflows]
+description = "Lint GitHub Actions workflows with actionlint"
+run = "actionlint .github/workflows/*.yml"
+
 [tasks.secret-scan]
 description = "Scan repository working tree for secrets with gitleaks"
-run = "gitleaks detect --no-git --source ."
+run = "gitleaks detect --no-git --source . --config .gitleaks.toml --no-banner --redact"
 
 [tasks.check]
-description = "Alpha hygiene check (engine suites attach in v0.2)"
-depends = ["secret-scan"]
+description = "Full capoeira deterministic check suite"
+depends = ["fmt", "lint", "test-lib", "lint-workflows", "secret-scan"]

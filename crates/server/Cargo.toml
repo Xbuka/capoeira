@@ -1,0 +1,77 @@
+[package]
+name = "server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# `serve` usa o engine Metal; o ponto de entrada troca por um stub fora do macOS.
+[[bin]]
+name = "serve"
+path = "src/bin/serve_entry.rs"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+libc = "0.2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
+axum = "0.8"
+async-stream = "0.3"
+gpu = { path = "../gpu" }
+model = { path = "../model" }
+tokenizer = { path = "../tokenizer" }
+tokenizers = "0.21"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+mach2 = "0.7"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+# Scoped initial-carve parity-preservation baseline from read-only llm-homelab/engine.
+# Keep undocumented_unsafe_blocks and ptr_arg enforced; new modules (e.g. otel.rs) opt into full strictness.
+[lints.clippy]
+perf = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "warn"
+ptr_arg = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"
+needless_range_loop = "allow"
+chunks_exact_to_as_chunks = "allow"
+manual_is_multiple_of = "allow"
+excessive_precision = "allow"
+large_enum_variant = "allow"
+empty_line_after_doc_comments = "allow"
+doc_lazy_continuation = "allow"
+assertions_on_constants = "allow"
+if_same_then_else = "allow"
+items_after_test_module = "allow"
+neg_cmp_op_on_partial_ord = "allow"
+manual_div_ceil = "allow"
+manual_clamp = "allow"
+collapsible_if = "allow"
+needless_borrow = "allow"
+needless_borrows_for_generic_args = "allow"
+redundant_clone = "allow"
+cloned_ref_to_slice_refs = "allow"
+redundant_closure = "allow"
+unnecessary_cast = "allow"
+useless_conversion = "allow"
+unnecessary_mut_passed = "allow"
+manual_unwrap_or_default = "allow"
+int_plus_one = "allow"
+clone_on_copy = "allow"
+match_like_matches_macro = "allow"
+needless_return = "allow"
+needless_question_mark = "allow"
+unnecessary_sort_by = "allow"
+needless_lifetimes = "allow"
+err_expect = "allow"
+useless_format = "allow"
+field_reassign_with_default = "allow"
+identity_op = "allow"
+useless_vec = "allow"
+bool_assert_comparison = "allow"
+len_without_is_empty = "allow"

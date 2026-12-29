@@ -3,4 +3,6 @@ target/
 *.safetensors
 *.gguf
 *.bin
+*.npy
+*.pt
 .DS_Store
