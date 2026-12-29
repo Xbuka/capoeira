@@ -821,13 +821,15 @@ pub(crate) enum CapDecision {
     RejectedBudgetTooSmall { available: usize, min_gen: usize },
 }
 
+pub(crate) const DEFAULT_MIN_GEN_TOKENS: usize = 2048;
+
 pub(crate) fn min_gen_tokens() -> usize {
     static V: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *V.get_or_init(|| {
         std::env::var("LLMH_MIN_GEN_TOKENS")
             .ok()
             .and_then(|s| s.trim().parse::<usize>().ok())
-            .unwrap_or(2048)
+            .unwrap_or(DEFAULT_MIN_GEN_TOKENS)
     })
 }
 
@@ -857,47 +859,72 @@ fn budget_too_small_error_json(
     )
 }
 
-/// Single source of truth for prompt/cap admission.
+/// Pure admission rule.
 /// - prompt >= cap => reject (prompt too large)
 /// - prompt fits but remaining < min(requested, min_gen) => reject (budget too small)
 /// - prompt fits but requested > remaining => clamp to remaining (explicit length)
-pub(crate) fn reject_or_clamp_for_cap(job: &mut EngineJob, batch_cap: usize) -> CapDecision {
-    let prompt_tokens = job.request.prompt_ids.len();
+pub(crate) fn cap_decision(
+    prompt_tokens: usize,
+    requested: usize,
+    batch_cap: usize,
+    min_gen: usize,
+) -> CapDecision {
     if prompt_tokens >= batch_cap {
-        let _ = job
-            .events
-            .blocking_send(EngineEvent::Error(over_cap_error_json(
-                prompt_tokens,
-                job.request.max_tokens,
-                batch_cap,
-            )));
-        crate::metrics::RuntimeMetrics::global().record_reject_over_cap();
         return CapDecision::RejectedPromptTooLarge;
     }
-    let available = batch_cap.saturating_sub(prompt_tokens);
-    let min_gen = min_gen_tokens().min(job.request.max_tokens).max(1);
+    let available = batch_cap - prompt_tokens;
+    let min_gen = min_gen.min(requested).max(1);
     if available < min_gen {
-        let _ = job
-            .events
-            .blocking_send(EngineEvent::Error(budget_too_small_error_json(
-                prompt_tokens,
-                job.request.max_tokens,
-                batch_cap,
-                available,
-                min_gen,
-            )));
-        crate::metrics::RuntimeMetrics::global().record_reject_budget_too_small();
         return CapDecision::RejectedBudgetTooSmall { available, min_gen };
     }
-    if job.request.max_tokens > available {
-        eprintln!(
-            "batch_rt: clamp_max_tokens prompt_tokens={} requested_max_tokens={} clamped_to={} cap={}",
-            prompt_tokens, job.request.max_tokens, available, batch_cap
-        );
-        job.request.max_tokens = available;
+    if requested > available {
         return CapDecision::Clamped { available };
     }
     CapDecision::Ok
+}
+
+/// Single source of truth for prompt/cap admission: applies [`cap_decision`].
+pub(crate) fn reject_or_clamp_for_cap(job: &mut EngineJob, batch_cap: usize) -> CapDecision {
+    let prompt_tokens = job.request.prompt_ids.len();
+    let decision = cap_decision(
+        prompt_tokens,
+        job.request.max_tokens,
+        batch_cap,
+        min_gen_tokens(),
+    );
+    match decision {
+        CapDecision::RejectedPromptTooLarge => {
+            let _ = job
+                .events
+                .blocking_send(EngineEvent::Error(over_cap_error_json(
+                    prompt_tokens,
+                    job.request.max_tokens,
+                    batch_cap,
+                )));
+            crate::metrics::RuntimeMetrics::global().record_reject_over_cap();
+        }
+        CapDecision::RejectedBudgetTooSmall { available, min_gen } => {
+            let _ = job
+                .events
+                .blocking_send(EngineEvent::Error(budget_too_small_error_json(
+                    prompt_tokens,
+                    job.request.max_tokens,
+                    batch_cap,
+                    available,
+                    min_gen,
+                )));
+            crate::metrics::RuntimeMetrics::global().record_reject_budget_too_small();
+        }
+        CapDecision::Clamped { available } => {
+            eprintln!(
+                "batch_rt: clamp_max_tokens prompt_tokens={} requested_max_tokens={} clamped_to={} cap={}",
+                prompt_tokens, job.request.max_tokens, available, batch_cap
+            );
+            job.request.max_tokens = available;
+        }
+        CapDecision::Ok => {}
+    }
+    decision
 }
 
 fn is_vision_job(job: &EngineJob) -> bool {
