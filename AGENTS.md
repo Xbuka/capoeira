@@ -4,6 +4,7 @@
 - **Role:** Local inference engine (Rust + Metal/CUDA) serving an OpenAI-compatible HTTP/SSE endpoint at `$0` marginal cost per attempt.
 
 ## Commands
+- After cloning, run `mise install` before the first commit: it installs the secret-scan Git hook.
 - Secret scan: `gitleaks detect --no-git --source . --config .gitleaks.toml --no-banner --redact`
 - When Rust engine migrates in `v0.2`: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
 
