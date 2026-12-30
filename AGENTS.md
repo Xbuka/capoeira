@@ -10,6 +10,7 @@
 
 ## Conventions & Guardrails
 - PR-only into `main` with Option A PR Artifacts (`Contract` + mandatory HEAD-pinned `Proof`, `Review`, `Decisions`, plus `Bench A-B` for `perf`/`bench` labels).
+- The `pr-artifacts` status turns green only when the four exist for HEAD and the review says approve; a `needs-owner` PR also waits for the owner's approval (LAG-ADR-016).
 - Zero coupling to other repos — HTTP OpenAI-compatible API only; zero-overhead async OTel emission.
 - Parity oracle is non-negotiable for any inference optimization.
 - **2-mistake rule:** add a line here only after an agent repeats the same mistake twice.
