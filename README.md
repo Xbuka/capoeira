@@ -1,6 +1,14 @@
 # capoeira
 Boiuna local inference engine in Rust + Metal/CUDA (OpenAI-compatible HTTP/SSE).
 
+## Setup
+
+```bash
+mise install   # installs the pinned tools and the secret-scan Git hook
+```
+
+The secret check is shared by every repo of the org: [how it works](https://github.com/Xbuka/quilombo/blob/main/docs/secrets.md).
+
 ## Agent profile
 
 `CAPOEIRA_PROFILE=agent` serves tool-calling agents without manual tuning: 16K context, 16K batch cap, one slot and a 256-token generation floor. Variables already set in the environment win.
